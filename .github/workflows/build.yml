@@ -1,0 +1,13 @@
+name: Build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile
+        run: g++ -O2 -mwindows -o dogwatch.exe dogwatch.cpp -luser32 -lgdi32 -ladvapi32
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dogwatch
+          path: dogwatch.exe
