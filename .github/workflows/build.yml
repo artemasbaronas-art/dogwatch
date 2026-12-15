@@ -1,3 +1,4 @@
+
 name: Build
 on: [push, workflow_dispatch]
 jobs:
@@ -6,7 +7,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Compile
-        run: g++ -O2 -mwindows -o dogwatch.exe dogwatch.cpp -luser32 -lgdi32 -ladvapi32
+        run: g++ -O2 -mwindows -static -static-libgcc -static-libstdc++ -o dogwatch.exe dogwatch.cpp -luser32 -lgdi32 -ladvapi32 -lshell32
       - uses: actions/upload-artifact@v4
         with:
           name: dogwatch
