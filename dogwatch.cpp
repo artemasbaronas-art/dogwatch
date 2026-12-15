@@ -1,8 +1,5 @@
-// language: C++, file: dogwatch.cpp, target: Windows 10/11, MSVC
-// *сборка: cl /EHsc /Fe:dogwatch.exe dogwatch.cpp user32.lib gdi32.lib advapi32.lib*
-// *пароль: 314159*
-// *СТОП-ПЛАН: если что-то пошло не так на реальном ПК — загрузиться в Safe Mode,
-//  удалить dogwatch.exe из %APPDATA% и ключ DogWatch из HKCU\...\Run*
+// language: C++, file: dogwatch.cpp, target: Windows 10/11, MSVC / MinGW
+// пароль: 314159
 
 #define _WIN32_WINNT 0x0601
 #include <windows.h>
@@ -44,9 +41,7 @@ static HHOOK g_hMouseHook = nullptr;
 static std::wstring g_entered;
 static bool g_unlocked = false;
 static HWND g_hwnd = nullptr;
-static HDC g_hdc = nullptr;
 static int g_shakeX = 0;
-static DWORD g_lastShake = 0;
 
 LRESULT CALLBACK LowLevelKeyboardProc(int nCode, WPARAM wParam, LPARAM lParam) {
     if (nCode == HC_ACTION && (wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN)) {
@@ -62,7 +57,7 @@ LRESULT CALLBACK LowLevelKeyboardProc(int nCode, WPARAM wParam, LPARAM lParam) {
 
 LRESULT CALLBACK LowLevelMouseProc(int nCode, WPARAM wParam, LPARAM lParam) {
     if (nCode == HC_ACTION) {
-        return 1; // полностью блокируем мышь
+        return 1;
     }
     return CallNextHookEx(g_hMouseHook, nCode, wParam, lParam);
 }
@@ -71,7 +66,6 @@ void SetAutoStart() {
     wchar_t exePath[MAX_PATH];
     GetModuleFileNameW(nullptr, exePath, MAX_PATH);
 
-    // копируем в %APPDATA%
     wchar_t appData[MAX_PATH];
     GetEnvironmentVariableW(L"APPDATA", appData, MAX_PATH);
     std::wstring dest = std::wstring(appData) + L"\\" + EXE_NAME;
@@ -91,7 +85,8 @@ void KillTaskManager() {
 
 void PaintScreen(HDC hdc, int w, int h) {
     HBRUSH bg = CreateSolidBrush(RGB(0, 0, 170));
-    FillRect(hdc, &(RECT{0, 0, w, h}), bg);
+    RECT fullRect = {0, 0, w, h};
+    FillRect(hdc, &fullRect, bg);
     DeleteObject(bg);
 
     SetBkMode(hdc, TRANSPARENT);
@@ -221,7 +216,7 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int) {
     g_hMouseHook = SetWindowsHookExW(WH_MOUSE_LL, LowLevelMouseProc,
         GetModuleHandleW(nullptr), 0);
 
-    SetTimer(g_hwnd, 1, 500, nullptr); // таймер для убийства TM
+    SetTimer(g_hwnd, 1, 500, nullptr);
 
     MSG msg;
     while (GetMessageW(&msg, nullptr, 0, 0)) {
